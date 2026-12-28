@@ -51,8 +51,11 @@ module.exports = function ( grunt ) {
 				src: [
 					'**',
 					'!node_modules/**',
+					'!vendor/**',
 					'!readme.md/**',
 					'!composer.json',
+					'!composer.lock',
+					'!phpcs.xml',
 					'!package-lock.json',
 					'!build/**',
 					'!license.txt',
@@ -128,5 +131,5 @@ module.exports = function ( grunt ) {
 
 	grunt.registerTask( 'build', [ 'replace', 'newer:uglify' ] );
 
-	grunt.registerTask( 'release', [ 'clean', 'copy', 'build', 'compress' ] );
+	grunt.registerTask( 'release', [ 'clean', 'build', 'copy', 'compress' ] );
 };
