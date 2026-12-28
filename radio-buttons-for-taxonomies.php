@@ -3,11 +3,11 @@
  * Plugin Name:       Radio Buttons for Taxonomies
  * Plugin URI:        http://www.kathyisawesome.com/441/radio-buttons-for-taxonomies
  * Description:       Use radio buttons for any taxonomy so users can only select 1 term at a time
- * Version:           3.0.0-beta.3
+ * Version:           3.0.0
  * Author:            helgatheviking
  * Author URI:        https://www.kathyisawesome.com
  * Requires at least: 6.0.0
- * Tested up to:      6.8.0
+ * Tested up to:      7.2
  *
  * Text Domain:       radio-buttons-for-taxonomies
  * Domain Path:       /languages/
@@ -46,7 +46,7 @@ class Radio_Buttons_For_Taxonomies {
 	protected static $_instance = null;
 
 	/* @var str $version */
-	public static $version = '3.0.0-beta.3';
+	public static $version = '3.0.0';
 
 	/* @var array $options - The plugin's options. */
 	public $options = array();

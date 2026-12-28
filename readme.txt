@@ -3,8 +3,8 @@ Contributors: helgatheviking
 Donate link: https://www.paypal.me/kathyisawesome
 Tags: taxonomy, admin, post, radio, terms, metabox
 Requires at least: 6.0.0
-Tested up to: 6.8.0
-Stable tag: 3.0.0-beta.3
+Tested up to: 7.2
+Stable tag: 3.0.0
 License: GPLv3 or later
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -57,6 +57,17 @@ add_filter( 'radio_buttons_for_taxonomies_no_term_genre', '__return_FALSE' );
 
 = 2025.xx.xx - Version 3.0.0 =
 * New: `radio_buttons_for_taxonomies_active_taxonomies` for programatically declaring which taxonomies use the radio UI.
+* New: Setting to mark a taxonomy as required. Hides its "No term" option and blocks publishing until a term is chosen, in the block editor, classic editor, quick edit and bulk edit. Drafts can still be saved. If the taxonomy has a default term, the default is used instead. Closes #110.
+* Important: If you marked a taxonomy as required in a 3.0 beta, publishing without a term is now blocked.
+* New: `radio_buttons_for_taxonomies_required_taxonomies` for programatically declaring which taxonomies are required.
+* New: Settings page shows post types, default terms, and which settings are set in code.
+* Update: New posts in the classic editor start with the taxonomy's default term selected.
+* New: Compatibility with Toolset Views.
+* Fix: Respect the default term of custom taxonomies in the block editor.
+* Fix: Saving the settings no longer stores taxonomies that are only enabled by a filter.
+* Fix: Quick and bulk edit script loads for taxonomies enabled by filter.
+* Fix: Do not load the post editor script in the widgets editors.
+* Fix: Radio buttons in the block editor sidebar are now a single group.
 
 = 2023.03.18 - Version 2.4.7 =
 * Manual update to ensure SVN version is the same as GitHub version.
