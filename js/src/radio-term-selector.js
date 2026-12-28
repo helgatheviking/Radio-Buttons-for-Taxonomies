@@ -366,10 +366,12 @@ export function RadioTermSelector( { slug } ) {
 
 	const renderTerms = ( renderedTerms ) => {
 		return renderedTerms.map( ( term ) => {
-			// ID of the currently selected term. If no terms, select the default.
+			// ID of the currently selected term. If no terms, select the default unless there is a "No term" option.
 			const selected =
 				-1 !== terms.indexOf( term.id ) ||
-				( ! terms.length && term.id === taxonomy.default_term )
+				( ! terms.length &&
+					! taxonomy.radio_no_term &&
+					term.id === taxonomy.default_term )
 					? term.id
 					: 0; // @helgatheviking
 
@@ -433,7 +435,7 @@ export function RadioTermSelector( { slug } ) {
 	const groupLabel = taxonomy?.name ?? __( 'Terms' );
 	const showFilter = availableTerms.length >= MIN_TERMS_COUNT_FOR_FILTER;
 
-	// @helgatheviking - Add default term to the list.
+	// @helgatheviking - Selected when the post has no terms.
 	const noneSelected = terms?.length ? 0 : -1;
 
 	/**

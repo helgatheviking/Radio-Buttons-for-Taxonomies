@@ -372,10 +372,7 @@ class Radio_Buttons_For_Taxonomies {
 						return false;
 					}
 
-					// If it is a radio, then show the "no term" if the tax has no default.
-					$has_default = 'category' === $taxonomy || get_option( 'default_term_' . $taxonomy );
-					
-					return apply_filters( 'radio_buttons_for_taxonomies_no_term_' . $taxonomy, ! $has_default );
+					return $this->show_no_term_in_block_editor( $taxonomy );
 				},
 				'schema' => array(
 					'description' => esc_html__( 'Radio taxonomy should show no term option.', 'radio-buttons-for-taxonomies' ),
@@ -389,7 +386,7 @@ class Radio_Buttons_For_Taxonomies {
 			'default_term',
 			array(
 				'get_callback' => function ( $params ) {
-					return intval( get_option( 'default_' . $params['slug'], 0 ) );
+					return $this->get_default_term( $params['slug'] );
 				},
 				'schema' => array(
 					'description' => esc_html__( 'Taxonomy default term ID.', 'radio-buttons-for-taxonomies' ),
@@ -479,8 +476,9 @@ class Radio_Buttons_For_Taxonomies {
 		if ( ! $this->options ) {
 
 			$defaults      = array(
-				'taxonomies' => array(),
-				'delete'     => 0,
+				'taxonomies'          => array(),
+				'required_taxonomies' => array(),
+				'delete'              => 0,
 			);
 			$this->options = wp_parse_args( get_option( 'radio_button_for_taxonomies_options', true ), $defaults );
 
@@ -505,6 +503,17 @@ class Radio_Buttons_For_Taxonomies {
 	}
 
 	/**
+	 * Get the required radio taxonomies - where required means a term must be selected.
+	 *
+	 * @since 3.0.0
+	 *
+	 * @return array
+	 */
+	public function get_required_taxonomies() {
+		return (array) apply_filters( 'radio_buttons_for_taxonomies_required_taxonomies', $this->get_options( 'required_taxonomies' ) );
+	}
+
+	/**
 	 * Is this a radio taxonomy?
 	 *
 	 * @since 2.2.0
@@ -516,6 +525,69 @@ class Radio_Buttons_For_Taxonomies {
 		return in_array( $taxonomy, (array) $this->get_radio_taxonomies() );
 	}
 
+
+	/**
+	 * Is this a required taxonomy?
+	 *
+	 * @since 3.0.0
+	 *
+	 * @param string $taxonomy - the taxonomy name.
+	 * @return bool
+	 */
+	public function is_required_tax( $taxonomy ) {
+		return in_array( $taxonomy, $this->get_required_taxonomies(), true );
+	}
+
+	/**
+	 * Get the default term ID for a taxonomy.
+	 *
+	 * @since 3.0.0
+	 *
+	 * @param string $taxonomy - the taxonomy name.
+	 * @return int - 0 if there is no default term.
+	 */
+	public function get_default_term( $taxonomy ) {
+		// Core stores the default as default_term_{$taxonomy}, except for categories.
+		$default_term = 'category' === $taxonomy ? 0 : intval( get_option( 'default_term_' . $taxonomy, 0 ) );
+
+		// Used by core for default_category and by WooCommerce for default_product_cat.
+		return $default_term ? $default_term : intval( get_option( 'default_' . $taxonomy, 0 ) );
+	}
+
+	/**
+	 * Should the "No term" option be shown in the classic editor, quick edit and bulk edit?
+	 *
+	 * Always hidden when there is a default_{$taxonomy} option (categories and product categories).
+	 * Custom taxonomies registered with a default_term do show it, unless a term is required.
+	 *
+	 * @since 3.0.0
+	 *
+	 * @param string $taxonomy - the taxonomy name.
+	 * @return bool
+	 */
+	public function show_no_term( $taxonomy ) {
+		if ( intval( get_option( 'default_' . $taxonomy, 0 ) ) ) {
+			return false;
+		}
+
+		return (bool) apply_filters( 'radio_buttons_for_taxonomies_no_term_' . $taxonomy, ! $this->is_required_tax( $taxonomy ) );
+	}
+
+	/**
+	 * Should the "No term" option be shown in the block editor?
+	 *
+	 * Hidden by default for any taxonomy with a default term, or when a term is required.
+	 *
+	 * @since 3.0.0
+	 *
+	 * @param string $taxonomy - the taxonomy name.
+	 * @return bool
+	 */
+	public function show_no_term_in_block_editor( $taxonomy ) {
+		$show = 'category' !== $taxonomy && ! $this->is_required_tax( $taxonomy ) && ! $this->get_default_term( $taxonomy );
+
+		return (bool) apply_filters( 'radio_buttons_for_taxonomies_no_term_' . $taxonomy, $show );
+	}
 
 	// ------------------------------------------------------------------------------
 	// Compatibility
