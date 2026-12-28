@@ -279,7 +279,7 @@ class Radio_Buttons_For_Taxonomies {
 		if ( in_array( $screen_base, array( 'post', 'edit' ) ) && ! $has_block_editor ) {
 
 			// If the post type has a radio taxonomy.
-			if ( $post_type && array_intersect( $this->options['taxonomies'], get_object_taxonomies( $post_type, 'names' ) ) ) {
+			if ( $post_type && array_intersect( $this->get_radio_taxonomies(), get_object_taxonomies( $post_type, 'names' ) ) ) {
 				wp_enqueue_script( 'radiotax' );
 			}
 
@@ -295,6 +295,13 @@ class Radio_Buttons_For_Taxonomies {
 	 */
 	public function block_editor_assets() {
 
+		// The widgets editors have no taxonomy panels, and core warns if wp-editor is loaded there.
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+
+		if ( $screen && in_array( $screen->base, array( 'widgets', 'customize' ), true ) ) {
+			return;
+		}
+
 		// Automatically load dependencies and version.
 		$asset_file = include plugin_dir_path( __FILE__ ) . 'js/dist/index.asset.php';
 
@@ -308,7 +315,7 @@ class Radio_Buttons_For_Taxonomies {
 
 		wp_set_script_translations( 'radiotax-gutenberg-sidebar', 'radio-buttons-for-taxonomies' );
 
-		$i18n = array( 'radio_taxonomies' => (array) $this->get_radio_taxonomies() );
+		$i18n = array( 'radio_taxonomies' => array_values( $this->get_radio_taxonomies() ) );
 		wp_localize_script( 'radiotax-gutenberg-sidebar', 'RB4Tl18n', $i18n );
 	}
 
@@ -372,7 +379,7 @@ class Radio_Buttons_For_Taxonomies {
 				},
 				'schema' => array(
 					'description' => esc_html__( 'Radio taxonomy should show no term option.', 'radio-buttons-for-taxonomies' ),
-					'type'        => 'bool',
+					'type'        => 'boolean',
 				),
 			)
 		);
@@ -386,7 +393,7 @@ class Radio_Buttons_For_Taxonomies {
 				},
 				'schema' => array(
 					'description' => esc_html__( 'Taxonomy default term ID.', 'radio-buttons-for-taxonomies' ),
-					'type'        => 'int',
+					'type'        => 'integer',
 				),
 			)
 		);
