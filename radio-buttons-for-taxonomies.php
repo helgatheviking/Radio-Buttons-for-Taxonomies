@@ -103,6 +103,10 @@ class Radio_Buttons_For_Taxonomies {
 		// Include taxonomy walker.
 		include_once 'inc/class-walker-category-radio.php';
 
+		// Block publishing without a required term.
+		include_once 'inc/class-rb4t-required-terms.php';
+		RB4T_Required_Terms::init();
+
 		// Load compatibility modules.
 		include_once 'inc/class-rb4t-compatibility.php';
 
@@ -281,6 +285,10 @@ class Radio_Buttons_For_Taxonomies {
 			// If the post type has a radio taxonomy.
 			if ( $post_type && array_intersect( $this->get_radio_taxonomies(), get_object_taxonomies( $post_type, 'names' ) ) ) {
 				wp_enqueue_script( 'radiotax' );
+
+				if ( 'post' === $screen_base ) {
+					wp_localize_script( 'radiotax', 'RB4TRequired', RB4T_Required_Terms::get_classic_editor_data() );
+				}
 			}
 
 		}
@@ -315,7 +323,10 @@ class Radio_Buttons_For_Taxonomies {
 
 		wp_set_script_translations( 'radiotax-gutenberg-sidebar', 'radio-buttons-for-taxonomies' );
 
-		$i18n = array( 'radio_taxonomies' => array_values( $this->get_radio_taxonomies() ) );
+		$i18n = array(
+			'radio_taxonomies'    => array_values( $this->get_radio_taxonomies() ),
+			'required_taxonomies' => RB4T_Required_Terms::get_block_editor_data(),
+		);
 		wp_localize_script( 'radiotax-gutenberg-sidebar', 'RB4Tl18n', $i18n );
 	}
 
@@ -552,6 +563,20 @@ class Radio_Buttons_For_Taxonomies {
 
 		// Used by core for default_category and by WooCommerce for default_product_cat.
 		return $default_term ? $default_term : intval( get_option( 'default_' . $taxonomy, 0 ) );
+	}
+
+	/**
+	 * Does an author have to choose a term before publishing?
+	 *
+	 * Not when there is a default term, because the default is used instead.
+	 *
+	 * @since 3.0.0
+	 *
+	 * @param string $taxonomy - the taxonomy name.
+	 * @return bool
+	 */
+	public function must_choose_term( $taxonomy ) {
+		return $this->is_radio_tax( $taxonomy ) && $this->is_required_tax( $taxonomy ) && ! $this->get_default_term( $taxonomy );
 	}
 
 	/**
