@@ -242,16 +242,42 @@ class Radio_Buttons_For_Taxonomies {
 	 */
 	public function validate_options( $input ) {
 
-		$clean = array();
+		$input  = is_array( $input ) ? $input : array();
+		$stored = get_option( 'radio_button_for_taxonomies_options', array() );
+		$stored = is_array( $stored ) ? $stored : array();
+		$clean  = array(
+			'taxonomies'          => array(),
+			'required_taxonomies' => array(),
+		);
+
+		$was_active       = isset( $stored['taxonomies'] ) ? (array) $stored['taxonomies'] : array();
+		$was_required     = isset( $stored['required_taxonomies'] ) ? (array) $stored['required_taxonomies'] : array();
+		$submit_active    = isset( $input['taxonomies'] ) ? (array) $input['taxonomies'] : array();
+		$submit_required  = isset( $input['required_taxonomies'] ) ? (array) $input['required_taxonomies'] : array();
+		$active_in_code   = $this->get_values_set_in_code( 'taxonomies' );
+		$required_in_code = $this->get_values_set_in_code( 'required_taxonomies' );
 
 		// Probably overkill, but make sure that the taxonomy actually exists and is one we're cool with modifying.
 		$taxonomies = $this->get_all_taxonomies();
 
-		if ( isset( $input['taxonomies'] ) ) {
-			foreach ( $input['taxonomies'] as $tax ) {
-				if ( array_key_exists( $tax, $taxonomies ) ) {
-					$clean['taxonomies'][] = $tax;
-				}
+		// Disabled and missing checkboxes are not submitted, so keep what was stored for those.
+		foreach ( array_unique( array_merge( array_keys( $taxonomies ), $was_active, $was_required ) ) as $tax ) {
+			$known  = array_key_exists( $tax, $taxonomies );
+			$active = in_array( $tax, $known && ! isset( $active_in_code[ $tax ] ) ? $submit_active : $was_active, true );
+
+			if ( $active ) {
+				$clean['taxonomies'][] = $tax;
+			}
+
+			if ( ! $known || isset( $required_in_code[ $tax ] ) || get_option( 'default_' . $tax ) ) {
+				$required = in_array( $tax, $was_required, true );
+			} else {
+				$is_on    = isset( $active_in_code[ $tax ] ) ? $active_in_code[ $tax ] : $active;
+				$required = in_array( $tax, $submit_required, true ) || ( ! $is_on && in_array( $tax, $was_required, true ) );
+			}
+
+			if ( $required ) {
+				$clean['required_taxonomies'][] = $tax;
 			}
 		}
 
@@ -612,6 +638,25 @@ class Radio_Buttons_For_Taxonomies {
 		$show = 'category' !== $taxonomy && ! $this->is_required_tax( $taxonomy ) && ! $this->get_default_term( $taxonomy );
 
 		return (bool) apply_filters( 'radio_buttons_for_taxonomies_no_term_' . $taxonomy, $show );
+	}
+
+	/**
+	 * Get the taxonomies whose setting is decided by a filter, so the settings page cannot change it.
+	 *
+	 * @since 3.0.0
+	 *
+	 * @param string $option - 'taxonomies' or 'required_taxonomies'.
+	 * @return bool[] - The value set in code, keyed on taxonomy name.
+	 */
+	public function get_values_set_in_code( $option ) {
+		$hook = 'required_taxonomies' === $option ? 'radio_buttons_for_taxonomies_required_taxonomies' : 'radio_buttons_for_taxonomies_active_taxonomies';
+		$all  = array_map( 'strval', array_keys( $this->get_all_taxonomies() ) );
+
+		// On even when nothing is saved, or off even when everything is saved.
+		$always_on = (array) apply_filters( $hook, array() );
+		$never_on  = array_diff( $all, (array) apply_filters( $hook, $all ) );
+
+		return array_fill_keys( $never_on, false ) + array_fill_keys( array_intersect( $all, $always_on ), true );
 	}
 
 	// ------------------------------------------------------------------------------
