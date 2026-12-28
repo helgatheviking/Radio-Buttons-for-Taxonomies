@@ -36,6 +36,9 @@ class RB4T_Compatibility {
 			$module_paths['mlp'] = 'modules/class-rb4t-multilingualpress-compatibility.php';
 		}
 
+		// Toolset Views support. Always loaded, it only acts when Views' own Walker is in use.
+		$module_paths['toolset_views'] = 'modules/class-rb4t-toolset-views-compatibility.php';
+
 		/**
 		 * 'rb4t_compatibility_modules' filter.
 		 *
