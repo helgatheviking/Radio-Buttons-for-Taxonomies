@@ -84,7 +84,7 @@ The settings page shows these taxonomies as "Set in code".
 
 == Changelog ==
 
-= 2025.xx.xx - Version 3.0.0 =
+= 2026.12.31 - Version 3.0.0 =
 * New: `radio_buttons_for_taxonomies_active_taxonomies` for programatically declaring which taxonomies use the radio UI.
 * New: Setting to mark a taxonomy as required. Hides its "No term" option and blocks publishing until a term is chosen, in the block editor, classic editor, quick edit and bulk edit. Drafts can still be saved. If the taxonomy has a default term, the default is used instead. Closes #110.
 * Important: If you marked a taxonomy as required in a 3.0 beta, publishing without a term is now blocked.
