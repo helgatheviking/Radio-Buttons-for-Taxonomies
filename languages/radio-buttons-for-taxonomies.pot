@@ -1,23 +1,23 @@
-# Copyright (C) 2025 helgatheviking
+# Copyright (C) 2026 helgatheviking
 # This file is distributed under the same license as the Radio Buttons for Taxonomies plugin.
 msgid ""
 msgstr ""
-"Project-Id-Version: Radio Buttons for Taxonomies 3.0.0-beta.1\n"
-"Report-Msgid-Bugs-To: https://woocommerce.com/my-account/tickets/\n"
+"Project-Id-Version: Radio Buttons for Taxonomies 3.0.0\n"
+"Report-Msgid-Bugs-To: https://github.com/helgatheviking/Radio-Buttons-for-Taxonomies/issues\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2025-05-03T21:08:21+00:00\n"
+"POT-Creation-Date: 2026-12-31T12:57:49+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.11.0\n"
 "X-Domain: radio-buttons-for-taxonomies\n"
 
 #. Plugin Name of the plugin
 #: radio-buttons-for-taxonomies.php
-#: inc/plugin-options.php:10
-#: radio-buttons-for-taxonomies.php:213
+#: inc/plugin-options.php:116
+#: radio-buttons-for-taxonomies.php:217
 msgid "Radio Buttons for Taxonomies"
 msgstr ""
 
@@ -41,24 +41,96 @@ msgstr ""
 msgid "https://www.kathyisawesome.com"
 msgstr ""
 
-#: inc/class-wordpress-radio-taxonomy.php:349
+#. translators: %s: taxonomy name, ex: Genres.
+#: inc/class-rb4t-required-terms.php:122
+msgid "Choose a term in “%s” before publishing."
+msgstr ""
+
+#. translators: %s: number of posts.
+#: inc/class-rb4t-required-terms.php:447
+msgid "%s post was skipped, so none of your changes were saved to it."
+msgid_plural "%s posts were skipped, so none of your changes were saved to them."
+msgstr[0] ""
+msgstr[1] ""
+
+#: inc/class-rb4t-required-terms.php:449
+msgid "Your changes were saved, but this has not been published."
+msgstr ""
+
+#: inc/class-wordpress-radio-taxonomy.php:351
 msgid "No %s"
 msgstr ""
 
-#: inc/plugin-options.php:17
-msgid "Select taxonomies to convert to radio buttons"
+#: inc/plugin-options.php:121
+msgid "Taxonomies that use radio buttons"
 msgstr ""
 
-#: inc/plugin-options.php:46
-msgid "Options"
+#: inc/plugin-options.php:123
+msgid "Authors can choose only one term in the taxonomies you turn on. <strong>Required</strong> means a post can’t be published until a term is chosen."
 msgstr ""
 
-#: inc/plugin-options.php:55
-msgid "Completely remove options on plugin removal"
+#: inc/plugin-options.php:129
+msgid "No taxonomies use radio buttons yet."
 msgstr ""
 
-#: inc/plugin-options.php:62
-msgid "Save Changes"
+#: inc/plugin-options.php:130
+msgid "Turn one on below, then save your changes."
+msgstr ""
+
+#: inc/plugin-options.php:140
+msgid "Enable"
+msgstr ""
+
+#: inc/plugin-options.php:141
+msgid "Taxonomy"
+msgstr ""
+
+#: inc/plugin-options.php:142
+#: inc/plugin-options.php:210
+msgid "Required"
+msgstr ""
+
+#. translators: %s: list of post types, ex: Books, Posts.
+#: inc/plugin-options.php:170
+msgid "Used by %s."
+msgstr ""
+
+#. translators: %s: term name.
+#: inc/plugin-options.php:175
+msgid "Default term: %s."
+msgstr ""
+
+#: inc/plugin-options.php:179
+msgid "Enable and Required are set by filters, so they can’t be changed here."
+msgstr ""
+
+#: inc/plugin-options.php:181
+msgid "Enable is set by a filter, so it can’t be changed here."
+msgstr ""
+
+#: inc/plugin-options.php:183
+msgid "Required is set by a filter, so it can’t be changed here."
+msgstr ""
+
+#: inc/plugin-options.php:203
+msgid "Set in code"
+msgstr ""
+
+#. translators: %s: term name.
+#: inc/plugin-options.php:215
+msgid "Not needed, the default is %s"
+msgstr ""
+
+#: inc/plugin-options.php:233
+msgid "A term must be chosen"
+msgstr ""
+
+#: inc/plugin-options.php:245
+msgid "Uninstall"
+msgstr ""
+
+#: inc/plugin-options.php:254
+msgid "Delete these settings when the plugin is deleted"
 msgstr ""
 
 #: radio-buttons-for-taxonomies.php:80
@@ -69,28 +141,29 @@ msgstr ""
 msgid "Unserializing instances of this class is forbidden."
 msgstr ""
 
-#: radio-buttons-for-taxonomies.php:212
+#: radio-buttons-for-taxonomies.php:216
 msgid "Radio Buttons for Taxonomies Options Page"
 msgstr ""
 
-#: radio-buttons-for-taxonomies.php:326
+#: radio-buttons-for-taxonomies.php:370
 msgid "Settings"
 msgstr ""
 
-#: radio-buttons-for-taxonomies.php:343
+#: radio-buttons-for-taxonomies.php:387
 msgid "Donate"
 msgstr ""
 
-#: radio-buttons-for-taxonomies.php:374
+#: radio-buttons-for-taxonomies.php:415
 msgid "Radio taxonomy should show no term option."
 msgstr ""
 
-#: radio-buttons-for-taxonomies.php:388
+#: radio-buttons-for-taxonomies.php:429
 msgid "Taxonomy default term ID."
 msgstr ""
 
-#. translators: %s: taxonomy name
+#. translators: %s: taxonomy singular name
 #: js/dist/index.js:2
+#: js/dist/index.js:438
 msgctxt "term"
 msgid "No %s"
 msgstr ""
