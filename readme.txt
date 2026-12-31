@@ -1,7 +1,7 @@
 === Radio Buttons for Taxonomies ===
 Contributors: helgatheviking
 Donate link: https://www.paypal.me/kathyisawesome
-Tags: taxonomy, admin, post, radio, terms, metabox
+Tags: taxonomy, terms, radio, metabox, categories
 Requires at least: 6.0.0
 Tested up to: 7.2
 Stable tag: 3.0.0
