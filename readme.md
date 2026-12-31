@@ -2,9 +2,17 @@
 
 Replace the default taxonomy boxes with a custom metabox that uses radio buttons... effectively limiting each post to a single term in that taxonomy. 
 
-A plugin options page allows the user can select which taxonomies she'd like to switch to using the custom radio-button style metabox.
+On the settings page, choose which taxonomies use radio buttons, and which of those are required before a post can be published. It works in the block editor, the classic editor, quick edit and bulk edit.
 
 Originally based on the the [class by Stephen Harris](https://github.com/stephenh1988/Radio-Buttons-for-Taxonomies)
+
+## Settings
+
+Go to **Settings > Radio Buttons for Taxonomies**:
+
+- **Enable** switches a taxonomy to radio buttons.
+- **Required** hides the "No term" option and blocks publishing until a term is chosen. Drafts can still be saved. If the taxonomy has a default term, the default is used instead.
+- **Set in code** means a filter controls the setting, so it can't be changed on the page. The filters are `radio_buttons_for_taxonomies_active_taxonomies` and `radio_buttons_for_taxonomies_required_taxonomies`.
 
 ## Quickstart
 
