@@ -87,8 +87,12 @@ class Walker_Category_Radio extends Walker {
 		/* RB4T mod: get first term object */
 		$selected_term = ! empty( $args['selected_cats'] ) && ! is_wp_error( $args['selected_cats'] ) ? array_pop( $args['selected_cats'] ) : false;
 
-		// if no term, match the 0 "no term" option
-		$selected_id = ( $selected_term ) ? $selected_term : intval( get_option( 'default_' . $taxonomy, 0 ) );
+		// If no term, match the 0 "no term" option, or the default term when there is no such option.
+		if ( $selected_term ) {
+			$selected_id = $selected_term;
+		} else {
+			$selected_id = Radio_Buttons_for_Taxonomies()->show_no_term( $taxonomy ) ? 0 : Radio_Buttons_for_Taxonomies()->get_default_term( $taxonomy );
+		}
 		/* end */
 
 		if ( ! empty( $args['list_only'] ) ) {

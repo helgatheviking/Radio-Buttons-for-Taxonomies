@@ -139,6 +139,11 @@ if ( ! class_exists( 'WordPress_Radio_Taxonomy' ) ) :
 			$single_term    = ! empty( $checked_terms ) && ! is_wp_error( $checked_terms ) ? array_pop( $checked_terms ) : false;
 			$single_term_id = $single_term ? (int) $single_term->term_id : 0;
 
+			// New posts start with the default term. Existing posts without a term are left alone.
+			if ( ! $single_term_id && isset( $post->post_status ) && 'auto-draft' === $post->post_status ) {
+				$single_term_id = Radio_Buttons_for_Taxonomies()->get_default_term( $tax_name );
+			}
+
 			?>
 		<div id="taxonomy-<?php echo $tax_name; ?>" class="radio-buttons-for-taxonomies categorydiv">
 			<ul id="<?php echo $tax_name; ?>-tabs" class="category-tabs">
@@ -315,8 +320,7 @@ if ( ! class_exists( 'WordPress_Radio_Taxonomy' ) ) :
 		 * @return bool
 		 */
 		private function get_terms_filter() {
-			// Give users a chance to disable the no term feature.
-			return apply_filters( 'radio_buttons_for_taxonomies_no_term_' . $this->taxonomy, $this->set );
+			return $this->set;
 		}
 
 
@@ -336,12 +340,10 @@ if ( ! class_exists( 'WordPress_Radio_Taxonomy' ) ) :
 			// Only filter terms for radio taxes (except category) and only in the checkbox - need to check $args b/c get_terms() is called multiple times in wp_terms_checklist()
 			if ( in_array( $this->taxonomy, ( array ) $taxonomies ) && isset( $args['fields'] ) && $args['fields'] == 'all' ) {
 
-				$default_term = intval( get_option( 'default_' . $this->taxonomy, 0 ) );
-			
-				if ( ! $default_term && $this->get_terms_filter() ) {
+				if ( $this->get_terms_filter() && Radio_Buttons_for_Taxonomies()->show_no_term( $this->taxonomy ) ) {
 
 					// Remove filter after 1st run.
-					remove_filter( current_filter(), __FUNCTION__, 10, 3 );
+					remove_filter( 'get_terms', array( $this, 'get_terms' ), 10 );
 
 					// Turn the switch OFF.
 					$this->set_terms_filter( false ); 
@@ -469,7 +471,7 @@ if ( ! class_exists( 'WordPress_Radio_Taxonomy' ) ) :
 				$single_term = intval( array_shift( $terms ) );
 			} else {
 				// If not saving any terms, set to default.
-				$single_term = intval( get_option( 'default_' . $this->taxonomy, 0 ) );
+				$single_term = Radio_Buttons_for_Taxonomies()->get_default_term( $this->taxonomy );
 			}
 
 			// Set the single terms.

@@ -19,7 +19,7 @@ import {
 	Spinner,
 } from '@wordpress/components';
 import { useDispatch, useSelect } from '@wordpress/data';
-import { useDebounce } from '@wordpress/compose';
+import { useDebounce, useInstanceId } from '@wordpress/compose';
 import { store as coreStore } from '@wordpress/core-data';
 import { speak } from '@wordpress/a11y';
 import { decodeEntities } from '@wordpress/html-entities';
@@ -29,7 +29,7 @@ import { store as editorStore } from '@wordpress/editor';
  * Internal dependencies
  */
 import { buildTermsTree } from './terms';
-const { normalizeTextString, RECEIVE_INTERMEDIATE_RESULTS } = './utils';
+import { normalizeTextString } from './utils';
 
 /**
  * Module Constants
@@ -40,7 +40,6 @@ const DEFAULT_QUERY = {
 	order: 'asc',
 	_fields: 'id,name,parent',
 	context: 'view',
-	[ RECEIVE_INTERMEDIATE_RESULTS ]: true,
 };
 const MIN_TERMS_COUNT_FOR_FILTER = 8;
 const EMPTY_ARRAY = [];
@@ -169,6 +168,8 @@ export function RadioTermSelector( { slug } ) {
 	const [ filterValue, setFilterValue ] = useState( '' );
 	const [ filteredTermsTree, setFilteredTermsTree ] = useState( [] );
 	const debouncedSpeak = useDebounce( speak, 500 );
+	// @helgatheviking - Share one name so all the terms are a single radio group.
+	const radioName = useInstanceId( RadioTermSelector, 'radio-taxonomy' );
 
 	const {
 		hasCreateAction,
@@ -365,10 +366,12 @@ export function RadioTermSelector( { slug } ) {
 
 	const renderTerms = ( renderedTerms ) => {
 		return renderedTerms.map( ( term ) => {
-			// ID of the currently selected term. If no terms, select the default.
+			// ID of the currently selected term. If no terms, select the default unless there is a "No term" option.
 			const selected =
 				-1 !== terms.indexOf( term.id ) ||
-				( ! terms.length && term.id === taxonomy.default_term )
+				( ! terms.length &&
+					! taxonomy.radio_no_term &&
+					term.id === taxonomy.default_term )
 					? term.id
 					: 0; // @helgatheviking
 
@@ -378,6 +381,7 @@ export function RadioTermSelector( { slug } ) {
 					className={ `radio-taxonomies-choice editor-post-taxonomies__${ klass }-terms-choice` } // @helgatheviking
 				>
 					<RadioControl
+						name={ radioName }
 						selected={ selected }
 						options={ [
 							{
@@ -431,7 +435,7 @@ export function RadioTermSelector( { slug } ) {
 	const groupLabel = taxonomy?.name ?? __( 'Terms' );
 	const showFilter = availableTerms.length >= MIN_TERMS_COUNT_FOR_FILTER;
 
-	// @helgatheviking - Add default term to the list.
+	// @helgatheviking - Selected when the post has no terms.
 	const noneSelected = terms?.length ? 0 : -1;
 
 	/**
@@ -492,6 +496,7 @@ export function RadioTermSelector( { slug } ) {
 						className={ `editor-post-taxonomies__${ klass }-terms-choice` }
 					>
 						<RadioControl
+							name={ radioName }
 							selected={ noneSelected }
 							options={ [ { label: noTermLabel, value: -1 } ] }
 							onChange={ () => {
@@ -526,17 +531,18 @@ export function RadioTermSelector( { slug } ) {
 							onChange={ onChangeFormName }
 							required
 						/>
-						{ taxonomy.hierarchical && !! availableTerms.length && ( // @helgatheviking - Only show parent select if taxonomy is hierarchical.
-							<TreeSelect
-								__next40pxDefaultSize
-								__nextHasNoMarginBottom
-								label={ parentSelectLabel }
-								noOptionLabel={ noParentOption }
-								onChange={ onChangeFormParent }
-								selectedId={ formParent }
-								tree={ availableTermsTree }
-							/>
-						) }
+						{ taxonomy.hierarchical &&
+							!! availableTerms.length && ( // @helgatheviking - Only show parent select if taxonomy is hierarchical.
+								<TreeSelect
+									__next40pxDefaultSize
+									__nextHasNoMarginBottom
+									label={ parentSelectLabel }
+									noOptionLabel={ noParentOption }
+									onChange={ onChangeFormParent }
+									selectedId={ formParent }
+									tree={ availableTermsTree }
+								/>
+							) }
 						<FlexItem>
 							<Button
 								__next40pxDefaultSize

@@ -14,7 +14,7 @@
 	},
 	"scripts": {
 		"makepot-audit": [
-			"wp --allow-root i18n make-pot . languages/radio-buttons-for-taxonomies.pot --slug=radio-buttons-for-taxonomies --exclude=\".github,.wordpress-org,node_modules,vendor,src,build,deploy\" --headers='{\"Report-Msgid-Bugs-To\":\"https://woocommerce.com/my-account/tickets/\"}'"
+			"wp --allow-root i18n make-pot . languages/radio-buttons-for-taxonomies.pot --slug=radio-buttons-for-taxonomies --exclude=\".github,.wordpress-org,node_modules,vendor,src,build,deploy\" --headers='{\"Report-Msgid-Bugs-To\":\"https://github.com/helgatheviking/Radio-Buttons-for-Taxonomies/issues\"}'"
 		],
 		"makepot": [
 			"@makepot-audit --skip-audit"

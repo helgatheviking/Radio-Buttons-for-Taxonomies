@@ -2,6 +2,8 @@
 /.git
 /.github
 /node_modules
+/vendor
+/deploy
 /build
 
 *.sublime-project
@@ -14,6 +16,8 @@ package.json
 package-lock.json
 readme.md
 composer.json
+composer.lock
+phpcs.xml
 js/dist/index.deps.json
 .eslintrc.json
 webpack.config.js

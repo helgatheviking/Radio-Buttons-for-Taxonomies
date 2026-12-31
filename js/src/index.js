@@ -9,6 +9,7 @@ import { createElement } from '@wordpress/element';
  * Internal dependencies
  */
 import RadioTermSelector from './radio-term-selector';
+import { checkRequiredTerms } from './required-terms';
 
 function CustomizeTaxonomySelector( OriginalComponent ) {
 	return function ( props ) {
@@ -26,3 +27,5 @@ wp.hooks.addFilter(
 	'RB4T',
 	CustomizeTaxonomySelector
 );
+
+wp.hooks.addFilter( 'editor.preSavePost', 'RB4T', checkRequiredTerms );

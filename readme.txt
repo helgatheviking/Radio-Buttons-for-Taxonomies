@@ -3,8 +3,8 @@ Contributors: helgatheviking
 Donate link: https://www.paypal.me/kathyisawesome
 Tags: taxonomy, admin, post, radio, terms, metabox
 Requires at least: 6.0.0
-Tested up to: 6.8.0
-Stable tag: 3.0.0-beta.3
+Tested up to: 7.2
+Stable tag: 3.0.0
 License: GPLv3 or later
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -14,7 +14,7 @@ Replace the default taxonomy term checkboxes with radio buttons.
 
 Replace the default taxonomy boxes with a custom metabox that uses radio buttons... effectively limiting each post to a single term in that taxonomy. 
 
-A plugin options page allows the user can select which taxonomies she'd like to switch to using the custom radio-button style metabox.
+On the settings page, choose which taxonomies use radio buttons, and which of those are required before a post can be published. It works in the block editor, the classic editor, quick edit and bulk edit.
 
 Originally based on the the [class by Stephen Harris](https://github.com/stephenh1988/Radio-Buttons-for-Taxonomies)
 
@@ -28,35 +28,75 @@ Please report any bugs, errors, warnings, code problems to [Github](https://gith
 
 1. Upload the `plugin` folder to the `/wp-content/plugins/` directory
 1. Activate the plugin through the 'Plugins' menu in WordPress
-1. Go to Settings > Radio Buttons for Taxonomies and use the checkboxes to indicate which taxonomies you'd like to use radio buttons
+1. Go to Settings > Radio Buttons for Taxonomies
+1. Tick **Enable** next to each taxonomy that should use radio buttons
+1. Optionally, tick **Required** if a post can't be published until a term is chosen
+1. Click **Save Changes**
 
 == Screenshots ==
 
-1. The settings page where you determine which taxonomies will get radio buttons.
-2. This is what the metabox will look like on the post editor screen.
+1. The settings page, where you choose which taxonomies use radio buttons and which are required.
+2. A taxonomy with radio buttons in the block editor sidebar.
 
 == Frequently Asked Questions ==
 
-= Why do the metaboxes have a "No {$taxonomy}" ( ex: No Genre ) radio button!? =
+= What does "Required" do? =
 
-This was a feature added in version 1.4, but due to some faulty logic on my part probably wasn't showing it everywhere that I intended.
+It hides the "No term" option and stops a post from being published or scheduled until a term is chosen. Drafts can still be saved without a term, and posts that are already published can still be updated.
 
-It has come to my attention that not everybody likes this feature, so I have enabled an easy way to *disable* it for taxonomies that you wish to make mandatory.  Simply add the following to your theme's functions.php or your site's custom functions plugin.
+In bulk edit, posts that are missing a required term are skipped, and a notice tells you how many.
+
+If the taxonomy has a default term, publishing isn't blocked because the default is used instead.
+
+= Why can't I tick "Required" for a taxonomy? =
+
+* **The checkbox is greyed out:** tick "Enable" for that taxonomy first.
+* **It says "Not needed":** the taxonomy, such as Categories, always falls back to its default term.
+* **It says "Set in code":** your theme or another plugin controls the setting with a filter, so it can't be changed on the settings page.
+
+= Why is there a "No {$taxonomy}" ( ex: No Genre ) radio button? =
+
+It lets authors leave a post without a term. To remove it, go to Settings > Radio Buttons for Taxonomies and tick "Required" for that taxonomy.
+
+To hide it without blocking publishing, add the following to your site's custom functions plugin or your theme's functions.php. This example is for a taxonomy called "genre":
 
 `
-add_filter( "radio_buttons_for_taxonomies_no_term_{$taxonomy}", "__return_FALSE" );
+add_filter( 'radio_buttons_for_taxonomies_no_term_genre', '__return_false' );
 `
 
-So for example, to disabled the "No term" option on a taxonomy called "genre" you'd do the following:
+= Can I choose the taxonomies in code? =
+
+Yes. These examples turn on radio buttons for a taxonomy called "genre" and make it required:
 
 `
-add_filter( 'radio_buttons_for_taxonomies_no_term_genre', '__return_FALSE' );
+add_filter( 'radio_buttons_for_taxonomies_active_taxonomies', function( $taxonomies ) {
+	$taxonomies[] = 'genre';
+	return $taxonomies;
+} );
+
+add_filter( 'radio_buttons_for_taxonomies_required_taxonomies', function( $taxonomies ) {
+	$taxonomies[] = 'genre';
+	return $taxonomies;
+} );
 `
+
+The settings page shows these taxonomies as "Set in code".
 
 == Changelog ==
 
-= 2025.xx.xx - Version 3.0.0 =
+= 2026.12.31 - Version 3.0.0 =
 * New: `radio_buttons_for_taxonomies_active_taxonomies` for programatically declaring which taxonomies use the radio UI.
+* New: Setting to mark a taxonomy as required. Hides its "No term" option and blocks publishing until a term is chosen, in the block editor, classic editor, quick edit and bulk edit. Drafts can still be saved. If the taxonomy has a default term, the default is used instead. Closes #110.
+* Important: If you marked a taxonomy as required in a 3.0 beta, publishing without a term is now blocked.
+* New: `radio_buttons_for_taxonomies_required_taxonomies` for programatically declaring which taxonomies are required.
+* New: Settings page shows post types, default terms, and which settings are set in code.
+* Update: New posts in the classic editor start with the taxonomy's default term selected.
+* New: Compatibility with Toolset Views.
+* Fix: Respect the default term of custom taxonomies in the block editor.
+* Fix: Saving the settings no longer stores taxonomies that are only enabled by a filter.
+* Fix: Quick and bulk edit script loads for taxonomies enabled by filter.
+* Fix: Do not load the post editor script in the widgets editors.
+* Fix: Radio buttons in the block editor sidebar are now a single group.
 
 = 2023.03.18 - Version 2.4.7 =
 * Manual update to ensure SVN version is the same as GitHub version.

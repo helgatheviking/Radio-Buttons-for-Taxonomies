@@ -3,11 +3,11 @@
  * Plugin Name:       Radio Buttons for Taxonomies
  * Plugin URI:        http://www.kathyisawesome.com/441/radio-buttons-for-taxonomies
  * Description:       Use radio buttons for any taxonomy so users can only select 1 term at a time
- * Version:           3.0.0-beta.3
+ * Version:           3.0.0
  * Author:            helgatheviking
  * Author URI:        https://www.kathyisawesome.com
  * Requires at least: 6.0.0
- * Tested up to:      6.8.0
+ * Tested up to:      7.2
  *
  * Text Domain:       radio-buttons-for-taxonomies
  * Domain Path:       /languages/
@@ -46,7 +46,7 @@ class Radio_Buttons_For_Taxonomies {
 	protected static $_instance = null;
 
 	/* @var str $version */
-	public static $version = '3.0.0-beta.3';
+	public static $version = '3.0.0';
 
 	/* @var array $options - The plugin's options. */
 	public $options = array();
@@ -102,6 +102,10 @@ class Radio_Buttons_For_Taxonomies {
 
 		// Include taxonomy walker.
 		include_once 'inc/class-walker-category-radio.php';
+
+		// Block publishing without a required term.
+		include_once 'inc/class-rb4t-required-terms.php';
+		RB4T_Required_Terms::init();
 
 		// Load compatibility modules.
 		include_once 'inc/class-rb4t-compatibility.php';
@@ -238,16 +242,42 @@ class Radio_Buttons_For_Taxonomies {
 	 */
 	public function validate_options( $input ) {
 
-		$clean = array();
+		$input  = is_array( $input ) ? $input : array();
+		$stored = get_option( 'radio_button_for_taxonomies_options', array() );
+		$stored = is_array( $stored ) ? $stored : array();
+		$clean  = array(
+			'taxonomies'          => array(),
+			'required_taxonomies' => array(),
+		);
+
+		$was_active       = isset( $stored['taxonomies'] ) ? (array) $stored['taxonomies'] : array();
+		$was_required     = isset( $stored['required_taxonomies'] ) ? (array) $stored['required_taxonomies'] : array();
+		$submit_active    = isset( $input['taxonomies'] ) ? (array) $input['taxonomies'] : array();
+		$submit_required  = isset( $input['required_taxonomies'] ) ? (array) $input['required_taxonomies'] : array();
+		$active_in_code   = $this->get_values_set_in_code( 'taxonomies' );
+		$required_in_code = $this->get_values_set_in_code( 'required_taxonomies' );
 
 		// Probably overkill, but make sure that the taxonomy actually exists and is one we're cool with modifying.
 		$taxonomies = $this->get_all_taxonomies();
 
-		if ( isset( $input['taxonomies'] ) ) {
-			foreach ( $input['taxonomies'] as $tax ) {
-				if ( array_key_exists( $tax, $taxonomies ) ) {
-					$clean['taxonomies'][] = $tax;
-				}
+		// Disabled and missing checkboxes are not submitted, so keep what was stored for those.
+		foreach ( array_unique( array_merge( array_keys( $taxonomies ), $was_active, $was_required ) ) as $tax ) {
+			$known  = array_key_exists( $tax, $taxonomies );
+			$active = in_array( $tax, $known && ! isset( $active_in_code[ $tax ] ) ? $submit_active : $was_active, true );
+
+			if ( $active ) {
+				$clean['taxonomies'][] = $tax;
+			}
+
+			if ( ! $known || isset( $required_in_code[ $tax ] ) || get_option( 'default_' . $tax ) ) {
+				$required = in_array( $tax, $was_required, true );
+			} else {
+				$is_on    = isset( $active_in_code[ $tax ] ) ? $active_in_code[ $tax ] : $active;
+				$required = in_array( $tax, $submit_required, true ) || ( ! $is_on && in_array( $tax, $was_required, true ) );
+			}
+
+			if ( $required ) {
+				$clean['required_taxonomies'][] = $tax;
 			}
 		}
 
@@ -279,8 +309,12 @@ class Radio_Buttons_For_Taxonomies {
 		if ( in_array( $screen_base, array( 'post', 'edit' ) ) && ! $has_block_editor ) {
 
 			// If the post type has a radio taxonomy.
-			if ( $post_type && array_intersect( $this->options['taxonomies'], get_object_taxonomies( $post_type, 'names' ) ) ) {
+			if ( $post_type && array_intersect( $this->get_radio_taxonomies(), get_object_taxonomies( $post_type, 'names' ) ) ) {
 				wp_enqueue_script( 'radiotax' );
+
+				if ( 'post' === $screen_base ) {
+					wp_localize_script( 'radiotax', 'RB4TRequired', RB4T_Required_Terms::get_classic_editor_data() );
+				}
 			}
 
 		}
@@ -295,6 +329,13 @@ class Radio_Buttons_For_Taxonomies {
 	 */
 	public function block_editor_assets() {
 
+		// The widgets editors have no taxonomy panels, and core warns if wp-editor is loaded there.
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+
+		if ( $screen && in_array( $screen->base, array( 'widgets', 'customize' ), true ) ) {
+			return;
+		}
+
 		// Automatically load dependencies and version.
 		$asset_file = include plugin_dir_path( __FILE__ ) . 'js/dist/index.asset.php';
 
@@ -308,7 +349,10 @@ class Radio_Buttons_For_Taxonomies {
 
 		wp_set_script_translations( 'radiotax-gutenberg-sidebar', 'radio-buttons-for-taxonomies' );
 
-		$i18n = array( 'radio_taxonomies' => (array) $this->get_radio_taxonomies() );
+		$i18n = array(
+			'radio_taxonomies'    => array_values( $this->get_radio_taxonomies() ),
+			'required_taxonomies' => RB4T_Required_Terms::get_block_editor_data(),
+		);
 		wp_localize_script( 'radiotax-gutenberg-sidebar', 'RB4Tl18n', $i18n );
 	}
 
@@ -365,14 +409,11 @@ class Radio_Buttons_For_Taxonomies {
 						return false;
 					}
 
-					// If it is a radio, then show the "no term" if the tax has no default.
-					$has_default = 'category' === $taxonomy || get_option( 'default_term_' . $taxonomy );
-					
-					return apply_filters( 'radio_buttons_for_taxonomies_no_term_' . $taxonomy, ! $has_default );
+					return $this->show_no_term_in_block_editor( $taxonomy );
 				},
 				'schema' => array(
 					'description' => esc_html__( 'Radio taxonomy should show no term option.', 'radio-buttons-for-taxonomies' ),
-					'type'        => 'bool',
+					'type'        => 'boolean',
 				),
 			)
 		);
@@ -382,11 +423,11 @@ class Radio_Buttons_For_Taxonomies {
 			'default_term',
 			array(
 				'get_callback' => function ( $params ) {
-					return intval( get_option( 'default_' . $params['slug'], 0 ) );
+					return $this->get_default_term( $params['slug'] );
 				},
 				'schema' => array(
 					'description' => esc_html__( 'Taxonomy default term ID.', 'radio-buttons-for-taxonomies' ),
-					'type'        => 'int',
+					'type'        => 'integer',
 				),
 			)
 		);
@@ -472,8 +513,9 @@ class Radio_Buttons_For_Taxonomies {
 		if ( ! $this->options ) {
 
 			$defaults      = array(
-				'taxonomies' => array(),
-				'delete'     => 0,
+				'taxonomies'          => array(),
+				'required_taxonomies' => array(),
+				'delete'              => 0,
 			);
 			$this->options = wp_parse_args( get_option( 'radio_button_for_taxonomies_options', true ), $defaults );
 
@@ -498,6 +540,17 @@ class Radio_Buttons_For_Taxonomies {
 	}
 
 	/**
+	 * Get the required radio taxonomies - where required means a term must be selected.
+	 *
+	 * @since 3.0.0
+	 *
+	 * @return array
+	 */
+	public function get_required_taxonomies() {
+		return (array) apply_filters( 'radio_buttons_for_taxonomies_required_taxonomies', $this->get_options( 'required_taxonomies' ) );
+	}
+
+	/**
 	 * Is this a radio taxonomy?
 	 *
 	 * @since 2.2.0
@@ -509,6 +562,102 @@ class Radio_Buttons_For_Taxonomies {
 		return in_array( $taxonomy, (array) $this->get_radio_taxonomies() );
 	}
 
+
+	/**
+	 * Is this a required taxonomy?
+	 *
+	 * @since 3.0.0
+	 *
+	 * @param string $taxonomy - the taxonomy name.
+	 * @return bool
+	 */
+	public function is_required_tax( $taxonomy ) {
+		return in_array( $taxonomy, $this->get_required_taxonomies(), true );
+	}
+
+	/**
+	 * Get the default term ID for a taxonomy.
+	 *
+	 * @since 3.0.0
+	 *
+	 * @param string $taxonomy - the taxonomy name.
+	 * @return int - 0 if there is no default term.
+	 */
+	public function get_default_term( $taxonomy ) {
+		// Core stores the default as default_term_{$taxonomy}, except for categories.
+		$default_term = 'category' === $taxonomy ? 0 : intval( get_option( 'default_term_' . $taxonomy, 0 ) );
+
+		// Used by core for default_category and by WooCommerce for default_product_cat.
+		return $default_term ? $default_term : intval( get_option( 'default_' . $taxonomy, 0 ) );
+	}
+
+	/**
+	 * Does an author have to choose a term before publishing?
+	 *
+	 * Not when there is a default term, because the default is used instead.
+	 *
+	 * @since 3.0.0
+	 *
+	 * @param string $taxonomy - the taxonomy name.
+	 * @return bool
+	 */
+	public function must_choose_term( $taxonomy ) {
+		return $this->is_radio_tax( $taxonomy ) && $this->is_required_tax( $taxonomy ) && ! $this->get_default_term( $taxonomy );
+	}
+
+	/**
+	 * Should the "No term" option be shown in the classic editor, quick edit and bulk edit?
+	 *
+	 * Always hidden when there is a default_{$taxonomy} option (categories and product categories).
+	 * Custom taxonomies registered with a default_term do show it, unless a term is required.
+	 *
+	 * @since 3.0.0
+	 *
+	 * @param string $taxonomy - the taxonomy name.
+	 * @return bool
+	 */
+	public function show_no_term( $taxonomy ) {
+		if ( intval( get_option( 'default_' . $taxonomy, 0 ) ) ) {
+			return false;
+		}
+
+		return (bool) apply_filters( 'radio_buttons_for_taxonomies_no_term_' . $taxonomy, ! $this->is_required_tax( $taxonomy ) );
+	}
+
+	/**
+	 * Should the "No term" option be shown in the block editor?
+	 *
+	 * Hidden by default for any taxonomy with a default term, or when a term is required.
+	 *
+	 * @since 3.0.0
+	 *
+	 * @param string $taxonomy - the taxonomy name.
+	 * @return bool
+	 */
+	public function show_no_term_in_block_editor( $taxonomy ) {
+		$show = 'category' !== $taxonomy && ! $this->is_required_tax( $taxonomy ) && ! $this->get_default_term( $taxonomy );
+
+		return (bool) apply_filters( 'radio_buttons_for_taxonomies_no_term_' . $taxonomy, $show );
+	}
+
+	/**
+	 * Get the taxonomies whose setting is decided by a filter, so the settings page cannot change it.
+	 *
+	 * @since 3.0.0
+	 *
+	 * @param string $option - 'taxonomies' or 'required_taxonomies'.
+	 * @return bool[] - The value set in code, keyed on taxonomy name.
+	 */
+	public function get_values_set_in_code( $option ) {
+		$hook = 'required_taxonomies' === $option ? 'radio_buttons_for_taxonomies_required_taxonomies' : 'radio_buttons_for_taxonomies_active_taxonomies';
+		$all  = array_map( 'strval', array_keys( $this->get_all_taxonomies() ) );
+
+		// On even when nothing is saved, or off even when everything is saved.
+		$always_on = (array) apply_filters( $hook, array() );
+		$never_on  = array_diff( $all, (array) apply_filters( $hook, $all ) );
+
+		return array_fill_keys( $never_on, false ) + array_fill_keys( array_intersect( $all, $always_on ), true );
+	}
 
 	// ------------------------------------------------------------------------------
 	// Compatibility

@@ -94,4 +94,46 @@
 			).prop( 'checked', c );
 		} ); // End on radio click.
 	} ); // end taxonomy metaboxes
+
+	// Don't publish until the required terms are chosen.
+	$( '#publish' ).on( 'click', function ( e ) {
+		var required = window.RB4TRequired || [],
+			$first = null;
+
+		$( '.rb4t-required-notice' ).remove();
+
+		$.each( required, function ( i, item ) {
+			var $box = $( '#taxonomy-' + item.taxonomy ),
+				$radios = $box.find( 'input:radio' ).filter( function () {
+					return (
+						this.name === 'radio_tax_input[' + item.taxonomy + '][]'
+					);
+				} );
+
+			// "No term" has a value of 0.
+			if (
+				! $box.length ||
+				parseInt( $radios.filter( ':checked' ).val(), 10 ) > 0
+			) {
+				return;
+			}
+
+			$(
+				'<div class="notice notice-error inline rb4t-required-notice" role="alert"></div>'
+			)
+				.append( $( '<p></p>' ).text( item.message ) )
+				.prependTo( $box );
+
+			// The box may be collapsed, or hidden in Screen Options.
+			$box.closest( '.postbox' ).removeClass( 'closed' ).show();
+
+			$first = $first || $box;
+		} );
+
+		if ( $first ) {
+			e.preventDefault();
+			$first[ 0 ].scrollIntoView( { block: 'center' } );
+			$first.find( '.category-tabs a' ).first().trigger( 'focus' );
+		}
+	} );
 } )( jQuery );
